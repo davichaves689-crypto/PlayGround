@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>JoJo — Golden Pulse: Parte 2</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Jogo de luta JoJo Golden Pulse"></canvas>
+
+  <div id="ui">
+    <header id="topbar">
+      <button id="backBtn" class="icon-btn" aria-label="Voltar">‹</button>
+      <div class="brand"><span>GOLDEN</span> PULSE</div>
+      <button id="soundBtn" class="icon-btn" aria-label="Som">◖))</button>
+    </header>
+
+    <main id="menu" class="screen active">
+      <section class="hero-copy">
+        <div class="eyebrow">VENTO AUREO • PARTE II</div>
+        <h1>Rumo à <em>verdade</em></h1>
+        <p>Enfrente todos os inimigos da jornada, domine os stands e desafie a Passione.</p>
+      </section>
+
+      <section class="mode-grid">
+        <button class="mode-card featured" data-mode="story">
+          <span class="mode-no">01</span>
+          <div><b>CAPÍTULO FINAL</b><small>16 confrontos • 4 atos</small></div>
+          <span class="arrow">→</span>
+        </button>
+        <button class="mode-card" data-mode="boss">
+          <span class="mode-no">02</span>
+          <div><b>CHEFES SOMBRIOS</b><small>Batalha contra o tempo</small></div>
+          <span class="arrow">→</span>
+        </button>
+        <button class="mode-card" data-mode="codex">
+          <span class="mode-no">03</span>
+          <div><b>CÓDEX DE STANDS</b><small>Rosto a rosto com seus poderes</small></div>
+          <span class="arrow">→</span>
+        </button>
+      </section>
+    </main>
+
+    <main id="roster" class="screen">
+      <section class="section-head">
+        <div><div class="eyebrow">ESCOLHA SEU LUTADOR</div><h2>Stand & Usuário</h2></div>
+        <div id="rosterDots"></div>
+      </section>
+      <section id="rosterGrid" class="roster-grid"></section>
+      <button id="startFight" class="primary">INICIAR CONFRONTO <span>→</span></button>
+    </main>
+
+    <main id="codex" class="screen">
+      <section class="section-head"><div><div class="eyebrow">ARQUIVO PASSIONE</div><h2>Códex de Stands</h2></div></section>
+      <section id="codexGrid" class="codex-grid"></section>
+    </main>
+
+    <main id="fight" class="screen"></main>
+  </div>
+
+  <div id="touch" aria-label="Controles móveis">
+    <div class="dpad"><button data-key="left">◀</button><button data-key="up">▲</button><button data-key="right">▶</button><button data-key="down">▼</button></div>
+    <div class="actions"><button data-key="block" class="small">G</button><button data-key="special" class="special">S</button><button data-key="attack" class="attack">A</button></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
