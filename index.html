@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>FLAPSHOT</title>
+  <style>
+    :html,body{height:100%;overflow:hidden}*{box-sizing:border-box}body{margin:0;background:#08151c;font-family:Arial,Helvetica,sans-serif;color:#fff;touch-action:none}#game{display:block;width:100vw;height:100vh}button{font:inherit}#ui{position:fixed;inset:0;pointer-events:none}.hud{position:absolute;top:20px;left:24px;display:flex;gap:10px}.chip{height:38px;border:2px solid rgba(255,255,255,.16);border-radius:20px;background:rgba(4,18,24,.72);padding:7px 12px;font-weight:900;letter-spacing:1px;display:flex;align-items:center}.chip span{color:#ffcf38;margin-left:7px}.right{position:absolute;right:22px;top:18px}.sound{pointer-events:auto;width:42px;height:42px;border:2px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(4,18,24,.72);color:#fff;cursor:pointer}.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:auto}.title{font-size:clamp(58px,10vw,120px);line-height:.75;font-weight:1000;letter-spacing:-7px;text-shadow:0 8px 0 #0c2a35,0 12px 30px rgba(0,0,0,.45);margin:0 0 22px}.title .yellow{color:#ffc928}.title .cyan{color:#55e2ff}.subtitle{font-size:15px;font-weight:900;letter-spacing:5px;color:#a7bec4;margin:0 0 26px}.start{border:0;border-radius:24px;background:#ffc928;color:#102029;font-size:18px;font-weight:1000;letter-spacing:1px;padding:15px 32px;box-shadow:0 7px 0 #b97b14,0 14px 28px rgba(0,0,0,.25);cursor:pointer}.start:active{transform:translateY(5px);box-shadow:0 2px 0 #b97b14}.instructions{display:flex;justify-content:center;gap:24px;margin-top:30px}.keybox{text-align:left}.keys{display:flex;gap:5px;margin-bottom:7px}.key{width:38px;height:38px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-weight:900}.key.wide{width:68px}.keylabel{font-size:11px;font-weight:900;letter-spacing:2px;color:#96adb4}.controls{position:fixed;left:0;right:0;bottom:20px;display:none;justify-content:space-between;padding:0 22px;pointer-events:none}.control{pointer-events:auto;width:72px;height:72px;border:2px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(4,18,24,.62);color:#fff;font-size:20px;font-weight:900;backdrop-filter:blur(4px)}#over{display:none}.finalscore{font-size:46px;font-weight:1000;color:#ffc928;margin:8px 0 18px}.hidden{display:none!important}@media(max-width:700px),(pointer:coarse){.controls{display:flex}.hud{top:12px;left:12px}.right{top:10px;right:12px}.chip{height:34px;font-size:13px}.title{letter-spacing:-4px}.instructions{display:none}.subtitle{margin-bottom:18px}.panel{top:45%}}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="ui">
+    <div class="hud"><div class="chip">SCORE <span id="score">0</span></div><div class="chip">BEST <span id="best">0</span></div></div>
+    <div class="right"><button class="sound" id="sound" aria-label="Toggle sound">♪</button></div>
+    <div class="panel" id="menu">
+      <h1 class="title"><span class="yellow">FLAP</span><span class="cyan">SHOT</span></h1>
+      <p class="subtitle">FLY. HOOK. SURVIVE.</p>
+      <button class="start" id="start">START RUN</button>
+      <div class="instructions"><div class="keybox"><div class="keys"><div class="key">W</div><div class="key">↑</div><div class="key">SPC</div></div><div class="keylabel">FLAP</div></div><div class="keybox"><div class="keys"><div class="key wide">HOLD</div><div class="key">MOUSE</div></div><div class="keylabel">HOOK</div></div></div>
+    </div>
+    <div class="panel" id="over"><h2 class="subtitle">RUN OVER</h2><div class="finalscore" id="final">0</div><button class="start" id="restart">TRY AGAIN</button></div>
+    <div class="controls"><button class="control" id="flap">FLAP</button><button class="control" id="hook">HOOK</button></div>
+  </div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W,H,dpr,scale,last=0,state='menu',score=0,best=+(localStorage.flapshotBest||0),hookActive=false,flapPressed=false,shake=0,sound=true;
+const menu=document.getElementById('menu'),over=document.getElementById('over'),scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),finalEl=document.getElementById('final');
+bestEl.textContent=best;
+const p={x:0,y:0,vy:0,r:15,angle:0,trail:[]};
+let pipes=[],clouds=[],particles=[],distance=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(W/1200,H/700);if(!pipes.length)resetWorld()}
+addEventListener('resize',resize);
+function resetWorld(){p.x=Math.max(150,W*.22);p.y=H*.45;p.vy=0;p.trail=[];pipes=[];particles=[];clouds=[];distance=0;score=0;scoreEl.textContent='0';for(let i=0;i<7;i++)pipes.push(makePipe(W*.7+i*330));for(let i=0;i<15;i++)clouds.push({x:Math.random()*W,y:Math.random()*H*.55,s:30+Math.random()*90,a:.04+Math.random*.07})}
+function makePipe(x){let gap=190*scale,margin=110*scale,cy=margin+gap*.5+Math.random()*(H-margin*2-gap);return{x,w:92*scale,gap,cy,passed:false}}
+function flap(){if(state==='menu'||state==='over'){start();return}p.vy=-390*scale;flapPressed=true;for(let i=0;i<5;i++)particles.push({x:p.x-12,y:p.y+8,vx:-60-Math.random()*80,vy:-20+Math.random()*40,life:1,c:'#ffd43b'})}
+function start(){resetWorld();state='playing';menu.classList.add('hidden');over.style.display='none';p.vy=-260*scale}
+function end(){if(state!=='playing')return;state='over';shake=16;hookActive=false;if(score>best){best=score;localStorage.flapshotBest=best;bestEl.textContent=best}finalEl.textContent=score;setTimeout(()=>over.style.display='block',420)}
+document.getElementByElementById
+document.getElementById('start').onclick=start;document.getElementById('restart').onclick=start;document.getElementById('sound').onclick=e=>{sound=!sound;e.currentTarget.textContent=sound?'♪':'×'};
+addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();flap()}if(e.code==='ShiftLeft'||e.code==='ShiftRight')hookActive=true});
+addEventListener('keyup',e=>{if(['ShiftLeft','ShiftRight'].includes(e.code))hookActive=false});
+addEventListener('mousedown',e=>{if(e.target.closest('button'))return;hookActive=true});addEventListener('mouseup',()=>hookActive=false);
+canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+document.getElementById('flap').addEventListener('pointerdown',e=>{e.preventDefault();flap()});document.getElementById('hook').addEventListener('pointerdown',e=>{e.preventDefault();hookActive=true});document.getElementById('hook').addEventListener('pointerup',()=>hookActive=false);document.getElementById('hook').addEventListener('pointercancel',()=>hookActive=false);
+function circleRect(cx,cy,r,x,y,w,h){let nx=Math.max(x,Math.min(cx,x+w)),ny=Math.max(y,Math.min(cy,y+h));return (cx-nx)**2+(cy-ny)**2<r*r}
+function update(dt){if(state!=='playing')return;dt=Math.min(dt,.032);distance+=170*dt*scale;p.vy+=980*scale*dt;if(hookActive){p.vy-=530*scale*dt;p.vy*=.992}p.y+=p.vy*dt;p.angle+=(Math.atan2(p.vy,400)-p.angle)*.12;p.trail.unshift({x:p.x,y:p.y,a:1});if(p.trail.length>12)p.trail.pop();let speed=170*scale*dt;for(let pipe of pipes){pipe.x-=speed;if(!pipe.passed&&pipe.x+pipe.w<p.x){pipe.passed=true;score++;scoreEl.textContent=score}let top=pipe.cy-pipe.gap/2,bottom=pipe.cy+pipe.gap/2;if(circleRect(p.x,p.y,p.r-3,pipe.x,0,pipe.w,top)||circleRect(p.x,p.y,p.r-3,pipe.x,bottom,pipe.w,H-bottom))end()}if(pipes.length&&pipes[0].x+pipes[0].w<-30)pipes.shift(),pipes.push(makePipe(pipes[pipes.length-1].x+330));if(p.y-p.r<0||p.y+p.r>H)end();for(let c of particles){c.life-=dt*2;c.x+=c.vx*dt;c.y+=c.vy*dt}}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function draw(){ctx.save();if(shake){ctx.translate((Math.random-.5)*shake,(Math.random-.5)*shake);shake*=.88}let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#123a49');sky.addColorStop(.55,'#1d5a63');sky.addColorStop(1,'#7ea59a');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ctx.fillStyle='rgba(255,255,255,.045)';for(let c of clouds){let x=(c.x-distance*.08)%(W+c.s);if(x<-c.s)x+=W+c.s;ctx.beginPath();ctx.ellipse(x,c.y,c.s,c.s*.18,0,0,Math.PI*2);ctx.fill()}
+// distant industrial skyline
+ctx.fillStyle='rgba(7,38,45,.22)';ctx.fillRect(0,H*.72,W,H*.28);ctx.fillStyle='rgba(7,38,45,.42)';for(let i=0;i<18;i++){let x=((i*130-distance*.18)%(W+180))-100;ctx.fillRect(x,H*.68-(i%3)*18,95,140)}
+for(let pipe of pipes)drawPipe(pipe);
+for(let c of particles){ctx.globalAlpha=Math.max(0,c.life);ctx.fillStyle=c.c;ctx.beginPath();ctx.arc(c.x,c.y,3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+// hook beam
+if(hookActive&&state==='playing'){let x=p.x+28,y=p.y-30;ctx.strokeStyle='rgba(255,205,55,.9)';ctx.lineWidth=3;ctx.setLineDash([7,7]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.quadraticCurveTo(p.x+45,p.y-75,x,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.stroke()}
+// bird trail
+for(let i=p.trail.length-1;i>=0;i--){let t=p.trail[i];ctx.globalAlpha=(1-i/p.trail.length)*.18;ctx.fillStyle='#ffcf38';ctx.beginPath();ctx.arc(t.x-i*3,t.y,Math.max(2,p.r-i),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+drawBird();ctx.restore();requestAnimationFrame(loop)}
+function drawPipe(q){let top=q.cy-q.gap/2,bottom=q.cy+q.gap/2;drawPipeSection(q.x,0,q.w,top,true);drawPipeSection(q.x,bottom,q.w,H-bottom,false)}
+function drawPipeSection(x,y,w,h,top){ctx.fillStyle='#163d43';ctx.fillRect(x,y,w,h);ctx.fillStyle='#28636a';ctx.fillRect(x+9,y,13,h);ctx.fillStyle='#9db68a';ctx.fillRect(x+w-18,y,7,h);ctx.strokeStyle='rgba(0,20,25,.25)';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);let capH=22,cy=top?y+h-capH:y;ctx.fillStyle='#1d5056';ctx.fillRect(x-8,cy,w+16,capH);ctx.fillStyle='#79a184';ctx.fillRect(x-3,cy+4,w+6,5)}
+function drawBird(){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle='#ffbd24';ctx.beginPath();ctx.moveTo(-18,-11);ctx.quadraticCurveTo(-25,-18,-35,-13);ctx.quadraticCurveTo(-27,-2,-18,4);ctx.closePath();ctx.fill();ctx.fillStyle='#ffd83d';ctx.beginPath();ctx.ellipse(0,0,20,16,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(8,-5,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#10242a';ctx.beginPath();ctx.arc(10,-5,3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ef5b32';ctx.beginPath();ctx.moveTo(16,2);ctx.lineTo(31,7);ctx.lineTo(16,12);ctx.closePath();ctx.fill();ctx.restore()}
+function loop(t){let dt=(t-last)/1000||0;last=t;update(dt);draw()}
+resize();loop(0);
+})();
+</script>
+</body>
+</html>
